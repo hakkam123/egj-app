@@ -6,6 +6,7 @@ use App\Models\GeneralJournal;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer;
 use OpenSpout\Common\Entity\Row;
 
@@ -189,7 +190,14 @@ class MonitoringController extends Controller
         $fileName = 'monitoring_gj_' . now()->format('Y-m-d_His') . '.xlsx';
         $filePath = storage_path("app/{$fileName}");
 
-        $writer = new Writer();
+        // OpenSpout defaults to the system temp dir (C:\Windows\TEMP), which the IIS app pool
+        // identity cannot write to. Use a folder inside storage/, which IIS can already write.
+        $tempFolder = storage_path('app/tmp');
+        if (!is_dir($tempFolder)) {
+            mkdir($tempFolder, 0775, true);
+        }
+
+        $writer = new Writer(new Options(tempFolder: $tempFolder));
         $writer->openToFile($filePath);
 
         // Header row with # column
