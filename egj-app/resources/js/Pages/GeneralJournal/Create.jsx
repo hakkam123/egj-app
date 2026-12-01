@@ -17,6 +17,7 @@ import {
     Loader2
 } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
+import FileDropZone from '@/Components/FileDropZone';
 import { useState, useRef, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
@@ -57,14 +58,17 @@ export default function Create() {
     };
 
     const handleGjFileChange = (e) => {
-        const file = e.target.files[0];
+        selectGjFile(e.target.files[0]);
+        if (gjInputRef.current) gjInputRef.current.value = '';
+    };
+
+    const selectGjFile = (file) => {
         if (file) {
             setData('general_journal_file', file);
             setGjFileName(file.name);
             setGjPreviewUrl(URL.createObjectURL(file));
             setClientErrors(prev => ({ ...prev, general_journal_file: null }));
         }
-        if (gjInputRef.current) gjInputRef.current.value = '';
     };
 
     const removeGjFile = () => {
@@ -75,13 +79,16 @@ export default function Create() {
     };
 
     const handleSdFilesChange = (e) => {
-        const files = Array.from(e.target.files);
+        addSdFiles(Array.from(e.target.files));
+        if (sdInputRef.current) sdInputRef.current.value = '';
+    };
+
+    const addSdFiles = (files) => {
         if (files.length > 0) {
             const combined = [...sdFiles, ...files];
             setSdFiles(combined);
             setData('supporting_documents', combined);
         }
-        if (sdInputRef.current) sdInputRef.current.value = '';
     };
 
     const removeSdFile = (index) => {
@@ -342,7 +349,12 @@ export default function Create() {
                                     </div>
                                 </div>
 
-                                <div className="p-4">
+                                <FileDropZone
+                                    accept=".pdf"
+                                    onFiles={([file]) => selectGjFile(file)}
+                                    className="p-4"
+                                >
+                                    {(isDragging) => (<>
                                     <input
                                         ref={gjInputRef}
                                         type="file"
@@ -385,7 +397,9 @@ export default function Create() {
                                     ) : (
                                         <div
                                             onClick={() => gjInputRef.current?.click()}
-                                            className={`flex flex-col items-center justify-center p-6 border-2 border-dashed ${mergedErrors.general_journal_file
+                                            className={`flex flex-col items-center justify-center p-6 border-2 border-dashed ${isDragging
+                                                ? 'border-blue-500 bg-blue-50/60'
+                                                : mergedErrors.general_journal_file
                                                 ? 'border-red-400 bg-red-50/30'
                                                 : 'border-slate-200 hover:border-blue-500/50 hover:bg-blue-50/20'
                                                 } rounded-2xl cursor-pointer transition-all text-center`}
@@ -394,7 +408,9 @@ export default function Create() {
                                                 } flex items-center justify-center mb-2.5`}>
                                                 <UploadCloud size={24} />
                                             </div>
-                                            <p className="text-xs font-bold text-slate-800">Click to upload General Journal PDF</p>
+                                            <p className="text-xs font-bold text-slate-800">
+                                                {isDragging ? 'Drop PDF here' : 'Click or drag & drop General Journal PDF'}
+                                            </p>
                                             <p className="text-[11px] text-slate-400 mt-0.5">PDF only, maximum size 10 MB</p>
                                         </div>
                                     )}
@@ -404,7 +420,8 @@ export default function Create() {
                                             <AlertCircle size={12} /> {mergedErrors.general_journal_file}
                                         </p>
                                     )}
-                                </div>
+                                    </>)}
+                                </FileDropZone>
                             </div>
 
                             {/* Supporting Documents Card */}
@@ -421,7 +438,13 @@ export default function Create() {
                                     </span>
                                 </div>
 
-                                <div className="p-4 space-y-3">
+                                <FileDropZone
+                                    accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls"
+                                    multiple
+                                    onFiles={addSdFiles}
+                                    className="p-4 space-y-3"
+                                >
+                                    {(isDragging) => (<>
                                     <input
                                         ref={sdInputRef}
                                         type="file"
@@ -433,10 +456,15 @@ export default function Create() {
 
                                     <div
                                         onClick={() => sdInputRef.current?.click()}
-                                        className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-200 hover:border-blue-500/50 hover:bg-blue-50/20 rounded-xl cursor-pointer transition-all text-center"
+                                        className={`flex flex-col items-center justify-center p-4 border border-dashed ${isDragging
+                                            ? 'border-blue-500 bg-blue-50/60'
+                                            : 'border-slate-200 hover:border-blue-500/50 hover:bg-blue-50/20'
+                                            } rounded-xl cursor-pointer transition-all text-center`}
                                     >
-                                        <UploadCloud size={18} className="text-slate-400 mb-1" />
-                                        <p className="text-xs font-semibold text-slate-700">Click to attach supporting files</p>
+                                        <UploadCloud size={18} className={`${isDragging ? 'text-blue-600' : 'text-slate-400'} mb-1`} />
+                                        <p className="text-xs font-semibold text-slate-700">
+                                            {isDragging ? 'Drop files here' : 'Click or drag & drop supporting files'}
+                                        </p>
                                         <p className="text-[10px] text-slate-400">Multiple files allowed</p>
                                     </div>
 
@@ -474,7 +502,8 @@ export default function Create() {
                                             No supporting files attached yet
                                         </p>
                                     )}
-                                </div>
+                                    </>)}
+                                </FileDropZone>
                             </div>
 
                         </div>

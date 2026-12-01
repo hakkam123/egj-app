@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import ConfirmModal from '@/Components/ConfirmModal';
+import FileDropZone from '@/Components/FileDropZone';
 import { useState, useRef } from 'react';
 import toast from 'react-hot-toast';
 
@@ -65,13 +66,17 @@ export default function Edit({ journal }) {
     };
 
     const handleGjFileChange = (e) => {
-        const file = e.target.files[0];
+        selectGjFile(e.target.files[0]);
+        if (gjInputRef.current) gjInputRef.current.value = '';
+    };
+
+    const selectGjFile = (file) => {
         if (file) {
             setData('general_journal_file', file);
             setGjFileName(file.name);
             setGjPreviewUrl(URL.createObjectURL(file));
+            setClientErrors(prev => ({ ...prev, general_journal_file: null }));
         }
-        if (gjInputRef.current) gjInputRef.current.value = '';
     };
 
     const removeNewGjFile = () => {
@@ -82,13 +87,16 @@ export default function Edit({ journal }) {
     };
 
     const handleSdFilesChange = (e) => {
-        const files = Array.from(e.target.files);
+        addSdFiles(Array.from(e.target.files));
+        if (sdInputRef.current) sdInputRef.current.value = '';
+    };
+
+    const addSdFiles = (files) => {
         if (files.length > 0) {
             const combined = [...sdFiles, ...files];
             setSdFiles(combined);
             setData('supporting_documents', combined);
         }
-        if (sdInputRef.current) sdInputRef.current.value = '';
     };
 
     const removeSdFile = (index) => {
@@ -478,7 +486,12 @@ export default function Edit({ journal }) {
                                     )}
                                 </div>
 
-                                <div className="p-4 space-y-3">
+                                <FileDropZone
+                                    accept=".pdf"
+                                    onFiles={([file]) => selectGjFile(file)}
+                                    className="p-4 space-y-3"
+                                >
+                                    {(isDragging) => (<>
                                     {/* Existing Active File Info */}
                                     {existingGjFile && !gjFileName && (
                                         <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/80 flex items-center justify-between">
@@ -545,11 +558,13 @@ export default function Edit({ journal }) {
                                         <button
                                             type="button"
                                             onClick={() => gjInputRef.current?.click()}
-                                            className={`w-full flex items-center justify-center gap-2 py-3 px-4 border border-dashed ${mergedErrors.general_journal_file ? 'border-red-400 bg-red-50/30' : 'border-slate-300 hover:border-blue-500 hover:bg-blue-50/30'
+                                            className={`w-full flex items-center justify-center gap-2 py-3 px-4 border border-dashed ${isDragging ? 'border-blue-500 bg-blue-50/60' : mergedErrors.general_journal_file ? 'border-red-400 bg-red-50/30' : 'border-slate-300 hover:border-blue-500 hover:bg-blue-50/30'
                                                 } rounded-xl text-xs font-bold text-slate-700 transition-all cursor-pointer`}
                                         >
-                                            <UploadCloud size={16} className={mergedErrors.general_journal_file ? 'text-red-600' : 'text-blue-600'} />
-                                            {existingGjFile ? "Upload Replacement PDF" : "Upload General Journal PDF"}
+                                            <UploadCloud size={16} className={mergedErrors.general_journal_file && !isDragging ? 'text-red-600' : 'text-blue-600'} />
+                                            {isDragging
+                                                ? 'Drop PDF here'
+                                                : existingGjFile ? "Upload Replacement PDF (or drag & drop)" : "Upload General Journal PDF (or drag & drop)"}
                                         </button>
                                     )}
 
@@ -558,7 +573,8 @@ export default function Edit({ journal }) {
                                             <AlertCircle size={12} /> {mergedErrors.general_journal_file}
                                         </p>
                                     )}
-                                </div>
+                                    </>)}
+                                </FileDropZone>
                             </div>
 
                             {/* Supporting Documents */}
@@ -575,7 +591,13 @@ export default function Edit({ journal }) {
                                     </span>
                                 </div>
 
-                                <div className="p-4 space-y-3">
+                                <FileDropZone
+                                    accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls"
+                                    multiple
+                                    onFiles={addSdFiles}
+                                    className="p-4 space-y-3"
+                                >
+                                    {(isDragging) => (<>
                                     {/* Existing Active Supporting Files */}
                                     {existingSupFiles.length > 0 && sdFiles.length === 0 && (
                                         <div className="space-y-1.5 max-h-44 overflow-y-auto">
@@ -612,10 +634,13 @@ export default function Edit({ journal }) {
                                     <button
                                         type="button"
                                         onClick={() => sdInputRef.current?.click()}
-                                        className="w-full flex items-center justify-center gap-2 py-3 px-4 border border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/30 rounded-xl text-xs font-bold text-slate-700 transition-all cursor-pointer"
+                                        className={`w-full flex items-center justify-center gap-2 py-3 px-4 border border-dashed ${isDragging ? 'border-blue-500 bg-blue-50/60' : 'border-slate-300 hover:border-blue-500 hover:bg-blue-50/30'
+                                            } rounded-xl text-xs font-bold text-slate-700 transition-all cursor-pointer`}
                                     >
                                         <UploadCloud size={16} className="text-blue-600" />
-                                        {existingSupFiles.length > 0 ? "Replace All Supporting Files" : "Attach Supporting Files"}
+                                        {isDragging
+                                            ? 'Drop files here'
+                                            : existingSupFiles.length > 0 ? "Replace All Supporting Files (or drag & drop)" : "Attach Supporting Files (or drag & drop)"}
                                     </button>
 
                                     {/* New Selected Files List */}
@@ -642,7 +667,8 @@ export default function Edit({ journal }) {
                                             ))}
                                         </div>
                                     )}
-                                </div>
+                                    </>)}
+                                </FileDropZone>
                             </div>
 
                         </div>

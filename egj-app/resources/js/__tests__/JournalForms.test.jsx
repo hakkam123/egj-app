@@ -82,13 +82,45 @@ describe('Create journal page', () => {
 
         await user.upload(fileInputs()[0], pdf());
         await user.click(screen.getByTitle('Remove PDF'));
-        expect(screen.getByText('Click to upload General Journal PDF')).toBeInTheDocument();
+        expect(screen.getByText('Click or drag & drop General Journal PDF')).toBeInTheDocument();
 
         await user.upload(fileInputs()[1], [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')]);
         const removeButtons = screen.getByText('a.pdf').closest('div.flex.items-center.justify-between').querySelectorAll('button');
         await user.click(removeButtons[0]);
         expect(screen.queryByText('a.pdf')).not.toBeInTheDocument();
         expect(screen.getByText('1 file(s)')).toBeInTheDocument();
+    });
+
+    it('accepts files dropped onto the upload areas and skips wrong types', async () => {
+        const error = vi.spyOn(toast, 'error');
+        render(<Create />);
+        const drop = (el, files) => {
+            const dataTransfer = { files, types: ['Files'] };
+            fireEvent.dragEnter(el, { dataTransfer });
+            fireEvent.dragOver(el, { dataTransfer });
+            fireEvent.drop(el, { dataTransfer });
+        };
+
+        drop(screen.getByText('Click or drag & drop General Journal PDF'), [pdf('dropped.pdf')]);
+        expect(screen.getByText('dropped.pdf')).toBeInTheDocument();
+
+        drop(screen.getByText('Click or drag & drop supporting files'), [
+            new File(['x'], 'scan.png', { type: 'image/png' }),
+            new File(['y'], 'virus.exe'),
+        ]);
+        expect(screen.getByText('scan.png')).toBeInTheDocument();
+        expect(screen.queryByText('virus.exe')).not.toBeInTheDocument();
+        expect(screen.getByText('1 file(s)')).toBeInTheDocument();
+        expect(error).toHaveBeenCalledWith(expect.stringMatching(/1 file\(s\) skipped/));
+    });
+
+    it('rejects a non-PDF dropped onto the General Journal area', () => {
+        const error = vi.spyOn(toast, 'error');
+        render(<Create />);
+        const target = screen.getByText('Click or drag & drop General Journal PDF');
+        fireEvent.drop(target, { dataTransfer: { files: [new File(['x'], 'gj.docx')], types: ['Files'] } });
+        expect(screen.getByText('Click or drag & drop General Journal PDF')).toBeInTheDocument();
+        expect(error).toHaveBeenCalled();
     });
 
     it('explains which stamp uses the journal date for Section Heads', () => {
